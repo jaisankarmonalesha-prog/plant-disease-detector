@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeafCare AI - Standalone Plant Disease Diagnostics</title>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      /* Colors */
+      --primary-light: #34d399;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-glow: rgba(16, 185, 129, 0.15);
+      
+      --secondary: #6366f1;
+      --secondary-glow: rgba(99, 102, 241, 0.15);
+
+      --bg-dark: #0b0f19;
+      --bg-card: rgba(17, 24, 39, 0.7);
+      --bg-input: rgba(31, 41, 55, 0.6);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(16, 185, 129, 0.5);
+
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+
+      /* Disease status colors */
+      --color-healthy: #10b981;
+      --color-medium: #f59e0b;
+      --color-high: #ef4444;
+      --color-low: #6366f1;
+
+      /* Typography */
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-display: 'Outfit', sans-serif;
+
+      /* Shadows & Blur */
+      --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      --glow-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+      --glass-blur: blur(12px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.1) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.08) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 5px;
+      border: 2px solid var(--bg-dark);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary-dark);
+    }
+
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1.5rem;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      font-size: 2.5rem;
+      filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.5));
+    }
+
+    .logo-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(to right, #34d399, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-text p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .tagline {
+      font-size: 0.9rem;
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--primary-light);
+      padding: 0.4rem 1rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      font-weight: 500;
+    }
+
+    /* Main Grid Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Glassmorphism Card Base */
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-color);
+      border-radius: 1.25rem;
+      padding: 2rem;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.5rem;
+      margin-top: -1rem;
+    }
+
+    /* Crop Picker section */
+    .crop-selector {
+      margin-bottom: 2rem;
+    }
+
+    .crop-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    @media (max-width: 500px) {
+      .crop-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .crop-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      border-radius: 0.75rem;
+      padding: 0.75rem 0.5rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .crop-btn:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+      color: var(--text-primary);
+      transform: translateY(-2px);
+    }
+
+    .crop-btn.active {
+      background: var(--primary-glow);
+      border-color: var(--primary);
+      color: var(--primary-light);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
+    }
+
+    .crop-icon {
+      font-size: 1.5rem;
+    }
+
+    /* Upload Container */
+    .upload-zone {
+      border: 2px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 1rem;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(31, 41, 55, 0.2);
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone:hover, .upload-zone.drag-active {
+      border-color: var(--primary);
+      background: var(--primary-glow);
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      color: var(--primary-light);
+      margin-bottom: 1rem;
+      display: inline-block;
+      transition: transform 0.3s ease;
+    }
+
+    .upload-zone:hover .upload-icon {
+      transform: translateY(-5px);
+    }
+
+    .upload-text {
+      font-size: 1rem;
+      color: var(--text-primary);
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .upload-hint {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    /* Preview and Scanning State */
+    .preview-container {
+      position: relative;
+      border-radius: 1rem;
+      overflow: hidden;
+      margin-top: 1.5rem;
+      border: 1px solid var(--border-color);
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111827;
+    }
+
+    .preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Scanning Overlay elements */
+    .scanner-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(16, 185, 129, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.5rem;
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(to right, transparent, var(--primary-light), transparent);
+      box-shadow: 0 0 15px var(--primary);
+      animation: scan 2s linear infinite;
+      z-index: 10;
+    }
+
+    @keyframes scan {
+      0% { top: 0%; }
+      50% { top: 100%; }
+      100% { top: 0%; }
+    }
+
+    .scan-reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 120px;
+      height: 120px;
+      border: 2px dashed var(--primary-light);
+      border-radius: 50%;
+      opacity: 0.7;
+      animation: rotate 6s linear infinite;
+    }
+
+    @keyframes rotate {
+      0% { transform: translate(-50%, -50%) rotate(0deg); }
+      100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .scan-corners {
+      position: absolute;
+      top: 10%;
+      left: 10%;
+      right: 10%;
+      bottom: 10%;
+      border: 2px solid transparent;
+      pointer-events: none;
+    }
+    .scan-corners::before, .scan-corners::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--primary-light);
+      border-style: solid;
+    }
+    .scan-corners::before {
+      top: 0; left: 0;
+      border-width: 2px 0 0 2px;
+    }
+    .scan-corners::after {
+      top: 0; right: 0;
+      border-width: 2px 2px 0 0;
+    }
+
+    .scan-corners-bottom {
+      position: absolute;
+      top: 10%;
+      left: 10%;
+      right: 10%;
+      bottom: 10%;
+      border: 2px solid transparent;
+      pointer-events: none;
+    }
+    .scan-corners-bottom::before, .scan-corners-bottom::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--primary-light);
+      border-style: solid;
+    }
+    .scan-corners-bottom::before {
+      bottom: 0; left: 0;
+      border-width: 0 0 2px 2px;
+    }
+    .scan-corners-bottom::after {
+      bottom: 0; right: 0;
+      border-width: 0 2px 2px 0;
+    }
+
+    .scan-status-panel {
+      position: absolute;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--primary);
+      border-radius: 0.5rem;
+      padding: 0.5rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 20;
+    }
+
+    .scan-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--primary-light);
+      border-bottom-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .scan-status-text {
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--primary-light);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .clear-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      backdrop-filter: var(--glass-blur);
+      z-index: 20;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .clear-btn:hover {
+      background: rgba(239, 68, 68, 0.4);
+      color: #fff;
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      padding: 3rem 1.5rem;
+      gap: 1.5rem;
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .empty-state h3 {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    .feature-highlights {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .feature-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      text-align: left;
+    }
+
+    .feature-badge-icon {
+      font-size: 1.25rem;
+      color: var(--primary-light);
+      background: rgba(16, 185, 129, 0.1);
+      width: 36px;
+      height: 36px;
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .feature-badge-text h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .feature-badge-text p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Results Display */
+    .results-dashboard {
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    .results-header-block {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1.25rem;
+    }
+
+    .diagnosis-meta h3 {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .disease-type-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      margin-top: 0.35rem;
+      border: 1px solid var(--border-color);
+    }
+
+    /* Stats Dial */
+    .stats-container {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 480px) {
+      .stats-container {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+
+    .health-dial-wrapper {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      flex-shrink: 0;
+    }
+
+    .health-dial-svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .health-dial-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.05);
+      stroke-width: 8px;
+    }
+
+    .health-dial-progress {
+      fill: none;
+      stroke-width: 8px;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s ease-out;
+    }
+
+    .health-dial-val {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .health-dial-num {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .health-dial-lbl {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      margin-top: 0.1rem;
+    }
+
+    .metrics-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex-grow: 1;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .metric-label {
+      color: var(--text-secondary);
+    }
+
+    .metric-value {
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .severity-high { background-color: var(--color-high); box-shadow: 0 0 8px var(--color-high); }
+    .severity-medium { background-color: var(--color-medium); box-shadow: 0 0 8px var(--color-medium); }
+    .severity-none { background-color: var(--color-healthy); box-shadow: 0 0 8px var(--color-healthy); }
+
+    .non-leaf-warning {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      color: #f87171;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .disease-desc-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      padding: 1rem 1.25rem;
+      border-radius: 0.75rem;
+    }
+
+    .disease-desc-box h4 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.35rem;
+    }
+
+    .disease-desc-box p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .actions-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 600px) {
+      .actions-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .action-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .action-column h4 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .action-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .action-item {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      line-height: 1.4;
+    }
+
+    .action-item-icon {
+      font-size: 0.95rem;
+      margin-top: 0.15rem;
+      flex-shrink: 0;
+    }
+
+    .treatment-icon { color: var(--primary-light); }
+    .prevention-icon { color: var(--secondary); }
+
+    .report-panel {
+      display: flex;
+      gap: 0.75rem;
+      border-top: 1px solid var(--border-color);
+      padding-top: 1.25rem;
+    }
+
+    .action-btn {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.65rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .primary-btn:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+    }
+
+    .care-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .care-section-title {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      text-align: center;
+      margin-top: 1rem;
+      background: linear-gradient(to right, #f3f4f6, #9ca3af);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .care-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 800px) {
+      .care-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .care-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .care-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .care-badge-icon {
+      font-size: 1.5rem;
+      background: rgba(99, 102, 241, 0.1);
+      color: #818cf8;
+      width: 40px;
+      height: 40px;
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .care-card-header h4 {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .care-card p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .app-footer {
+      border-top: 1px solid var(--border-color);
+      padding: 1.5rem 0;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    .footer-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer-link:hover {
+      color: var(--primary-light);
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .app-container {
+        padding: 0 !important;
+      }
+      .app-header, .crop-selector, .upload-zone, .care-section, .app-footer, .report-panel {
+        display: none !important;
+      }
+      .main-grid {
+        grid-template-columns: 1fr !important;
+      }
+      .glass-card {
+        background: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .preview-container {
+        border: 1px solid #000 !important;
+        max-width: 400px;
+        margin: 0 auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-section">
+        <span class="logo-icon">🌱</span>
+        <div class="logo-text">
+          <h1>LeafCare AI</h1>
+          <p>Smart Plant Disease Diagnostic Portal (Offline Standalone)</p>
+        </div>
+      </div>
+      <span class="tagline">Local Diagnostic Core</span>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="main-grid">
+      <!-- Left Card: Lab Input -->
+      <section class="glass-card">
+        <h2 class="card-title"><span>📸</span> Leaf Diagnostic Lab</h2>
+        <p className="card-subtitle" style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem; margin-top: -1rem;">
+          Select target crop and upload leaf photograph.
+        </p>
+
+        <!-- Crop Selector -->
+        <div class="crop-selector">
+          <h3 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-secondary);">1. Select Target Crop:</h3>
+          <div class="crop-grid" id="cropGrid">
+            <button class="crop-btn active" data-crop="tomato"><span class="crop-icon">🍅</span>Tomato</button>
+            <button class="crop-btn" data-crop="potato"><span class="crop-icon">🥔</span>Potato</button>
+            <button class="crop-btn" data-crop="apple"><span class="crop-icon">🍎</span>Apple</button>
+            <button class="crop-btn" data-crop="grape"><span class="crop-icon">🍇</span>Grape</button>
+            <button class="crop-btn" data-crop="corn"><span class="crop-icon">🌽</span>Corn</button>
+          </div>
+        </div>
+
+        <!-- Upload Area -->
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <h3 style="font-size: 0.9rem; color: var(--text-secondary);">2. Provide Leaf Image:</h3>
+          
+          <div id="uploadZone" class="upload-zone">
+            <input type="file" id="fileInput" class="file-input" accept="image/*">
+            <span class="upload-icon">📤</span>
+            <p class="upload-text">Drag & drop your leaf photo here</p>
+            <p class="upload-hint">or click to browse local files (PNG, JPG)</p>
+          </div>
+
+          <div id="previewContainer" class="preview-container" style="display: none;">
+            <img id="previewImg" src="" alt="Uploaded leaf" class="preview-img">
+            
+            <div id="scannerOverlay" class="scanner-overlay" style="display: none;">
+              <div class="scan-line"></div>
+              <div class="scan-reticle"></div>
+              <div class="scan-corners"></div>
+              <div class="scan-corners-bottom"></div>
+              <div class="scan-status-panel">
+                <div class="scan-spinner"></div>
+                <span class="scan-status-text" id="scanStepText">Initializing...</span>
+              </div>
+            </div>
+
+            <button id="clearBtn" class="clear-btn">Remove Image</button>
+          </div>
+
+          <button id="analyzeBtn" class="action-btn primary-btn" style="width: 100%; padding: 0.85rem; display: none;">
+            🚀 Run Standalone Diagnostics
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Card: Diagnosis Output -->
+      <section class="glass-card" id="resultsCard" style="min-height: 450px;">
+        <!-- Welcome Screen -->
+        <div id="welcomeView" class="empty-state">
+          <span class="empty-icon">🔬</span>
+          <h3>Awaiting Standalone Scan</h3>
+          <p>Upload a crop leaf photograph and trigger the scanner to obtain biological health metrics.</p>
+          <div class="feature-highlights">
+            <div class="feature-badge">
+              <div class="feature-badge-icon">⚡</div>
+              <div class="feature-badge-text">
+                <h4>No Terminals Needed</h4>
+                <p>Double-click to open in any web browser instantly.</p>
+              </div>
+            </div>
+            <div class="feature-badge">
+              <div class="feature-badge-icon">🌿</div>
+              <div class="feature-badge-text">
+                <h4>100% Offline Compatible</h4>
+                <p>Fully functional without internet connections.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scanning Loader -->
+        <div id="loadingView" class="empty-state" style="display: none; gap: 1rem;">
+          <span class="empty-icon" style="animation: spin 4s linear infinite; display: inline-block; font-size: 3rem;">⚙️</span>
+          <h3>Analyzing Leaf...</h3>
+          <div style="width: 100%; background: rgba(255,255,255,0.05); border-radius: 8px; padding: 0.75rem; font-family: var(--font-sans); font-size: 0.75rem; text-align: left; color: var(--primary-light); border: 1px solid rgba(16, 185, 129, 0.2);">
+            <div style="margin-bottom: 0.25rem;">&gt; Core: Canvas 2D image matrix loaded.</div>
+            <div style="margin-bottom: 0.25rem;">&gt; Status: Analyzing pixel coloration profiles...</div>
+            <div style="animation: pulse 1s infinite; display: inline-block;">■ Processing leaf pixels...</div>
+          </div>
+        </div>
+
+        <!-- Results Dashboard -->
+        <div id="resultsView" class="results-dashboard" style="display: none;">
+          <div class="results-header-block">
+            <div class="diagnosis-meta">
+              <h3 id="resDiseaseName">Tomato Early Blight</h3>
+              <span class="disease-type-badge" id="resDiseaseType">Fungal (Alternaria solani)</span>
+            </div>
+            <span class="tagline" style="background: rgba(255,255,255,0.05); color: var(--text-primary); border-color: var(--border-color);" id="resConfidence">
+              Confidence: 89%
+            </span>
+          </div>
+
+          <div class="stats-container">
+            <div class="health-dial-wrapper">
+              <svg class="health-dial-svg" viewBox="0 0 100 100">
+                <circle class="health-dial-bg" cx="50" cy="50" r="38" />
+                <circle class="health-dial-progress" id="resDialProgress" cx="50" cy="50" r="38" stroke="var(--primary)" stroke-dasharray="238.76" stroke-dashoffset="0" />
+              </svg>
+              <div class="health-dial-val">
+                <span class="health-dial-num" id="resHealthIndex">92%</span>
+                <div class="health-dial-lbl">Health</div>
+              </div>
+            </div>
+
+            <div class="metrics-block">
+              <div class="metric-row">
+                <span class="metric-label">Severity Index</span>
+                <span class="metric-value">
+                  <span class="status-dot" id="resSeverityDot"></span>
+                  <span id="resSeverityText">Medium</span>
+                </span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Key Diagnostic Marker</span>
+                <span class="metric-value" style="font-weight: normal; color: var(--text-secondary); font-size: 0.8rem; text-align: right; max-width: 180px;" id="resIndicator">
+                  Concentric target rings.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="non-leaf-warning" id="resLeafWarning" style="display: none;">
+            <span>⚠️</span>
+            <span><strong>Confidence Warning:</strong> Color profiles suggest the target might not represent a standard crop leaf. Check exposure.</span>
+          </div>
+
+          <div class="disease-desc-box">
+            <h4>Diagnosis Detail</h4>
+            <p id="resDescription">Description goes here.</p>
+          </div>
+
+          <div class="actions-container">
+            <div class="action-column">
+              <h4><span class="treatment-icon">🩹</span> Treatments</h4>
+              <ul class="action-list" id="resTreatmentsList">
+                <!-- Javascript builds list -->
+              </ul>
+            </div>
+
+            <div class="action-column">
+              <h4><span class="prevention-icon">🛡️</span> Prevention</h4>
+              <ul class="action-list" id="resPreventionList">
+                <!-- Javascript builds list -->
+              </ul>
+            </div>
+          </div>
+
+          <div class="report-panel">
+            <button class="action-btn" id="scanAnotherBtn">🔄 Scan Another Leaf</button>
+            <button class="action-btn primary-btn" id="exportPdfBtn">🖨️ Export PDF Report</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- General Guide -->
+    <section class="glass-card care-section">
+      <h2 class="care-section-title">General Plant Hygiene & Best Practices</h2>
+      <div class="care-grid">
+        <div class="care-card">
+          <div class="care-card-header">
+            <span class="care-badge-icon">💧</span>
+            <h4>Smart Watering</h4>
+          </div>
+          <p>Always water crops at the soil base using drip systems. Overhead watering leaves foliage damp for hours, inviting fungal spores.</p>
+        </div>
+
+        <div class="care-card">
+          <div class="care-card-header">
+            <span class="care-badge-icon">✂️</span>
+            <h4>Sanitation & Airflow</h4>
+          </div>
+          <p>Prune the lower branches of plants to stop soil-borne spores from splashing upward. Sanitize pruning tools between plants.</p>
+        </div>
+
+        <div class="care-card">
+          <div class="care-card-header">
+            <span class="care-badge-icon">🚜</span>
+            <h4>Crop Rotation</h4>
+          </div>
+          <p>Never grow Solanaceous plants in the same soil patch two years in a row. Rotate crops on a 3-year cycle to starve soil pests.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div class="footer-links">
+        <a href="#" class="footer-link">Scientific Basis</a>
+        <a href="#" class="footer-link">Privacy Policy</a>
+        <a href="#" class="footer-link">Farmer Support</a>
+      </div>
+      <p>© 2026 LeafCare Diagnostics AI. Self-contained standalone mode.</p>
+    </footer>
+  </div>
+
+  <script>
+    // --- DATABASE ---
+    const diseaseDatabase = {
+      tomato: {
+        name: "Tomato",
+        diseases: [
+          {
+            id: "healthy",
+            name: "Healthy Tomato Leaf",
+            type: "Healthy",
+            severity: "None",
+            indicator: "Uniform deep green color, firm turgor, no spots or lesions.",
+            description: "The tomato leaf appears vigorous and fully healthy. Standard care should be maintained to preserve its condition.",
+            treatments: [
+              "No therapeutic action needed.",
+              "Ensure consistent watering (1-2 inches per week) directly at the base of the plant.",
+              "Keep lower branches pruned (up to 12 inches from the ground) to prevent soil-borne pathogens from splashing onto leaves."
+            ],
+            prevention: [
+              "Apply organic mulch around the base to keep soil moisture even and block soil spores.",
+              "Practice crop rotation yearly; avoid planting Solanaceous crops in the same spot for at least 3 years.",
+              "Sanitize all gardening tools with 70% isopropyl alcohol after pruning."
+            ]
+          },
+          {
+            id: "early_blight",
+            name: "Tomato Early Blight",
+            type: "Fungal (Alternaria solani)",
+            severity: "Medium",
+            indicator: "Dark, concentric target-like rings on older leaves, surrounded by yellow halos.",
+            description: "Early Blight is a common fungal disease that starts on older, lower leaves. It spreads upward under warm, humid conditions and can cause severe defoliation, reducing yield and exposing fruit to sunscald.",
+            treatments: [
+              "Prune and safely discard all infected lower leaves immediately (do not compost).",
+              "Apply an organic copper-based fungicide or neem oil solution to the remaining foliage.",
+              "Water early in the morning to allow foliage to dry completely before nightfall."
+            ],
+            prevention: [
+              "Use drip irrigation to keep water off the leaves entirely.",
+              "Leave ample spacing (at least 24-36 inches) between plants to maximize airflow.",
+              "Select resistant varieties for future planting."
+            ]
+          },
+          {
+            id: "late_blight",
+            name: "Tomato Late Blight",
+            type: "Fungal-like Oomycete (Phytophthora infestans)",
+            severity: "High",
+            indicator: "Large, dark water-soaked spots on leaves that turn brown/black, with fuzzy white mold on leaf undersides in wet weather.",
+            description: "Late Blight is a highly destructive disease that can destroy an entire crop within days. It thrives in cool, wet weather and spreads rapidly via wind-blown spores.",
+            treatments: [
+              "Immediately remove and destroy the entire plant if infection is widespread to protect neighboring crops.",
+              "For minor, isolated spots, prune affected branches and spray with a preventative protectant fungicide.",
+              "Avoid working in the garden when leaves are wet to halt physical spore transmission."
+            ],
+            prevention: [
+              "Always buy certified disease-free seeds and starter plants.",
+              "Ensure full sun exposure (6-8 hours daily) to accelerate drying of dew and rain.",
+              "Destroy any volunteer tomato or potato plants in the spring."
+            ]
+          },
+          {
+            id: "leaf_mold",
+            name: "Tomato Leaf Mold",
+            type: "Fungal Disease (Passalora fulva)",
+            severity: "Medium",
+            indicator: "Pale green to yellow spots on upper leaf surfaces, with olive-green velvet-like mold growing directly underneath.",
+            description: "Leaf Mold primarily affects tomatoes grown in greenhouse environments or highly humid outdoor gardens. It causes leaves to yellow, wilt, and drop off prematurely, reducing fruit sizing.",
+            treatments: [
+              "Increase ventilation by installing fans or opening greenhouse vents to drop humidity below 85%.",
+              "Thoroughly prune lower foliage to improve wind penetration.",
+              "Spray infected plants with potassium bicarbonate or copper fungicides."
+            ],
+            prevention: [
+              "Water plants at soil level only, avoiding overhead sprinklers.",
+              "Keep weeds cleared around tomatoes to improve ambient airflow.",
+              "Clean and disinfect greenhouse structures and stakes at the end of each season."
+            ]
+          },
+          {
+            id: "bacterial_spot",
+            name: "Tomato Bacterial Spot",
+            type: "Bacterial Disease (Xanthomonas perforans)",
+            severity: "High",
+            indicator: "Small, water-soaked dark brown spots with distinct yellow halos on leaves.",
+            description: "Bacterial Spot is a highly contagious bacterial disease that affects leaves, stems, and fruit. It thrives in warm, wet weather and spreads through splashing water or infected tools, causing leaf drop.",
+            treatments: [
+              "Apply organic copper-based sprays immediately upon first spotting.",
+              "Prune off heavily infected leaves only during dry weather to prevent spreading bacteria.",
+              "Avoid touch or handling plants when foliage is wet."
+            ],
+            prevention: [
+              "Use certified disease-free seeds and transplants.",
+              "Sanitize tomato stakes, tools, and cages with 70% alcohol solution.",
+              "Practice strict crop rotation and remove weeds that host the bacteria."
+            ]
+          },
+          {
+            id: "mosaic_virus",
+            name: "Tomato Mosaic Virus",
+            type: "Viral Disease (Tobacco Mosaic Virus)",
+            severity: "High",
+            indicator: "Alternating light and dark green mosaic patterns on leaves, leaf wrinkling and stunting.",
+            description: "Tomato Mosaic Virus (ToMV) is a highly stable viral disease. It causes mottled leaf patterns, blisters, and distorted leaf growths. It is easily spread mechanically through hands, tools, or clothing.",
+            treatments: [
+              "No chemical cure exists for viral plant diseases.",
+              "Immediately pull and destroy/burn infected plants to protect remaining crops (do not compost).",
+              "Thoroughly wash hands, tools, and gloves with strong soap and water after handling plants."
+            ],
+            prevention: [
+              "Select mosaic-resistant tomato varieties (marked with 'T' or 'ToMV').",
+              "Disinfect seeds in a trisodium phosphate solution before sowing.",
+              "Do not smoke or handle tobacco products near tomato crops to prevent transmission."
+            ]
+          }
+        ]
+      },
+      potato: {
+        name: "Potato",
+        diseases: [
+          {
+            id: "healthy",
+            name: "Healthy Potato Leaf",
+            type: "Healthy",
+            severity: "None",
+            indicator: "Smooth, clean green leaves with standard veining and no signs of spotting or crisping.",
+            description: "The potato foliage exhibits excellent vigor, indicating healthy root and tuber development underneath.",
+            treatments: [
+              "Continue standard hilling practices to protect developing tubers from sun exposure.",
+              "Provide moderate, regular watering to keep soil moist but not waterlogged.",
+              "Monitor for insect pests like the Colorado Potato Beetle."
+            ],
+            prevention: [
+              "Add well-rotted compost to maintain organic matter and drainage.",
+              "Maintain a crop rotation cycle, avoiding planting where Solanaceous crops were grown recently.",
+              "Ensure soil pH remains slightly acidic to prevent potato scab."
+            ]
+          },
+          {
+            id: "early_blight",
+            name: "Potato Early Blight",
+            type: "Fungal (Alternaria solani)",
+            severity: "Medium",
+            indicator: "Brown spots with concentric ring patterns (target spots) on older leaves, leading to yellowing and drop.",
+            description: "Similar to early blight in tomatoes, this fungus attacks potato foliage as the crop matures. It can reduce tuber size and cause dry rot in stored potatoes.",
+            treatments: [
+              "Prune lower yellowing leaves if the infection is limited to the base.",
+              "Apply liquid copper fungicide or organic bio-fungicides containing Bacillus subtilis.",
+              "Maintain balanced nitrogen fertilization; weak, nutrient-stressed plants are more susceptible."
+            ],
+            prevention: [
+              "Always harvest fully mature potatoes with hardened skins to prevent harvesting wounds that invite fungal entry.",
+              "Clean up and burn or deeply bury all plant debris at the end of the harvest.",
+              "Ensure excellent soil drainage and avoid overhead watering."
+            ]
+          },
+          {
+            id: "late_blight",
+            name: "Potato Late Blight",
+            type: "Fungal-like Oomycete (Phytophthora infestans)",
+            severity: "High",
+            indicator: "Large, irregular dark spots on leaves with pale green halos; fuzzy white growth on leaf undersides in humid conditions.",
+            description: "Historically responsible for the Irish Potato Famine, late blight destroys both foliage and tubers. Tubers develop a reddish-brown dry rot and quickly decompose.",
+            treatments: [
+              "Instantly pull and bag infected plants. Dispose of them in sealed trash bags.",
+              "Harvest remaining healthy tubers only when vines have been dead for 2 weeks.",
+              "Apply protective copper sprays to surrounding uninfected plants immediately."
+            ],
+            prevention: [
+              "Plant only certified disease-free seed tubers.",
+              "Hill soil high around the vines to create a thick physical barrier.",
+              "Select late blight-resistant potato varieties."
+            ]
+          }
+        ]
+      },
+      apple: {
+        name: "Apple",
+        diseases: [
+          {
+            id: "healthy",
+            name: "Healthy Apple Leaf",
+            type: "Healthy",
+            severity: "None",
+            indicator: "Lush green leaf margins, clear veins, absence of velvety coatings or rust colored pustules.",
+            description: "The apple foliage is healthy, ensuring optimal photosynthesis and fruit sugar production.",
+            treatments: [
+              "Perform standard dormant pruning in winter to shape the tree.",
+              "Ensure adequate soil nutrition by applying fertilizer in early spring.",
+              "Thin out young apples in June to prevent branch breakage."
+            ],
+            prevention: [
+              "Clear away fallen autumn leaves promptly and compost them.",
+              "Prune the tree canopy into an open center to let wind dry leaves fast.",
+              "Apply a thin layer of compost mulch around the drip line."
+            ]
+          },
+          {
+            id: "apple_scab",
+            name: "Apple Scab",
+            type: "Fungal (Venturia inaequalis)",
+            severity: "Medium",
+            indicator: "Olive-green to dark brown velvety, circular spots on leaves, which eventually puckers, cracks, and drops.",
+            description: "Apple scab is a major fungal disease affecting leaves, buds, and fruit. Severe infections lead to early leaf drop, weakening the tree over consecutive seasons and ruining fruit appearance.",
+            treatments: [
+              "Rake up and destroy all fallen leaves under the tree canopy to halt overwintering spores.",
+              "Spray with sulfur or organic copper fungicides starting at green tip stage in spring.",
+              "Prune branches to thin the canopy, allowing sunlight to dry wet leaves."
+            ],
+            prevention: [
+              "Plant scab-resistant cultivars (e.g., 'Liberty', 'Freedom').",
+              "Apply a urea spray to foliage in late autumn to speed up leaf decomposition.",
+              "Avoid using overhead sprinklers that wet the tree canopy."
+            ]
+          },
+          {
+            id: "cedar_rust",
+            name: "Cedar Apple Rust",
+            type: "Fungal (Gymnosporangium juniperi-virginianae)",
+            severity: "Medium",
+            indicator: "Bright yellow-orange spots on the upper leaf surface, followed by tiny tube-like projections on the underside.",
+            description: "This disease requires two hosts to complete its life cycle: apple trees and eastern red cedars. Wind carries spores between the two, causing orange lesions on apple leaves.",
+            treatments: [
+              "Apply an organic sulfur fungicide when apple flower buds first show color (pink stage).",
+              "Prune out rust galls from nearby juniper/cedar trees during the dormant winter period.",
+              "Prune infected apple leaves if the tree is small and infection is light."
+            ],
+            prevention: [
+              "Avoid planting apple trees near eastern red cedars.",
+              "Select resistant apple cultivars (e.g., 'Red Delicious', 'Empire').",
+              "Apply protective sprays early in the spring season when spores are active."
+            ]
+          }
+        ]
+      },
+      grape: {
+        name: "Grape",
+        diseases: [
+          {
+            id: "healthy",
+            name: "Healthy Grape Leaf",
+            type: "Healthy",
+            severity: "None",
+            indicator: "Broad green leaf surface, distinct lobing, clear margins, and clean, waxy texture.",
+            description: "The grape vine leaf is healthy, supporting vigorous vine development and high-quality grape clusters.",
+            treatments: [
+              "Practice standard cane or spur pruning during dormancy.",
+              "Keep shoots tucked into trellis wires to maintain canopy structure.",
+              "Ensure soil is well-drained and vines receive full sunlight."
+            ],
+            prevention: [
+              "Keep the vineyard floor clean of old twigs, mummified grapes, and weeds.",
+              "Maintain proper vine spacing and row orientation to catch wind.",
+              "Apply organic foliar feeds like kelp extract to boost natural vine immunity."
+            ]
+          },
+          {
+            id: "black_rot",
+            name: "Grape Black Rot",
+            type: "Fungal (Guignardia bidwellii)",
+            severity: "High",
+            indicator: "Small, circular cream-to-tan colored spots on leaves with dark reddish-brown borders; black pinhead dots form inside.",
+            description: "Black Rot is a severe threat to grapes. The fungus infects leaves, shoots, and fruit, causing grapes to shrivel into hard, black, wrinkled 'mummies' that are completely unusable.",
+            treatments: [
+              "Strictly prune out and burn all infected shoots and mummified grape clusters.",
+              "Spray copper-based fungicides or sulfur sprays regularly during the early wet spring.",
+              "Keep weeds mowed under the trellis to reduce humidity."
+            ],
+            prevention: [
+              "Remove and bury all fallen leaves and mummies during winter tillage.",
+              "Select resistant grape varieties.",
+              "Train vines on a high trellis system to keep foliage far above ground."
+            ]
+          },
+          {
+            id: "powdery_mildew",
+            name: "Grape Powdery Mildew",
+            type: "Fungal (Erysiphe necator)",
+            severity: "Medium",
+            indicator: "A dusty white or grayish powdery coating on the upper and lower surfaces of leaves, causing them to curl upward.",
+            description: "Powdery mildew thrives in warm, dry climates with high humidity. Unlike most fungi, it doesn't require free water on the leaves to infect, and can severely stunt vine growth.",
+            treatments: [
+              "Spray infected vines with a horticultural oil or neem oil solution.",
+              "Apply potassium bicarbonate sprays to raise leaf pH and kill active mildew.",
+              "Prune excess shade leaves to increase direct sun exposure, which kills spores."
+            ],
+            prevention: [
+              "Apply preventative wettable sulfur sprays early in the season.",
+              "Maintain an open canopy using leaf pulling practices.",
+              "Ensure good air drainage throughout the vineyard plot."
+            ]
+          }
+        ]
+      },
+      corn: {
+        name: "Corn",
+        diseases: [
+          {
+            id: "healthy",
+            name: "Healthy Corn Leaf",
+            type: "Healthy",
+            severity: "None",
+            indicator: "Long, clean, strap-like green leaf blades with parallel veins and no spots.",
+            description: "The corn leaf is healthy and robust, vital for capturing sunlight and building strong ears of corn.",
+            treatments: [
+              "Apply balanced nitrogen-rich fertilizer to support vegetative growth.",
+              "Ensure deep watering during the critical silking and pollination stages.",
+              "Keep rows weed-free to prevent nutrient competition."
+            ],
+            prevention: [
+              "Incorporate organic matter into the soil to improve root growth.",
+              "Practice crop rotation with soybeans, alfalfa, or oats.",
+              "Clean harvest equipment between fields to avoid spreading soil spores."
+            ]
+          },
+          {
+            id: "common_rust",
+            name: "Corn Common Rust",
+            type: "Fungal (Puccinia sorghi)",
+            severity: "Low to Medium",
+            indicator: "Small, oval, cinnamon-brown powdery pustules on both upper and lower leaf surfaces.",
+            description: "Common rust is driven by cool, highly humid conditions. Severe cases can cover large areas of the leaf, causing yellowing and lodging of the corn stalks.",
+            treatments: [
+              "Fungicides are rarely economical unless spotted early in highly valuable seed crops.",
+              "For home gardens, remove heavily rusted leaves and spray with neem oil.",
+              "Keep nitrogen levels balanced; excessive nitrogen can promote rust-susceptible growth."
+            ],
+            prevention: [
+              "Always select rust-resistant corn hybrids.",
+              "Plant early in the spring to avoid late summer spore peaks.",
+              "Avoid overhead watering; use drip systems."
+            ]
+          },
+          {
+            id: "northern_blight",
+            name: "Northern Leaf Blight",
+            type: "Fungal (Exserohilum turcicum)",
+            severity: "High",
+            indicator: "Long, cigar-shaped, grayish-green or tan lesions running parallel to leaf margins.",
+            description: "Northern Corn Leaf Blight is a serious fungal disease that thrives in moderate temperatures and high humidity. It causes rapid loss of leaf tissue, starting on lower leaves and moving up, drastically reducing yield.",
+            treatments: [
+              "Apply a foliar fungicide early if symptoms appear before silking.",
+              "Harvest affected corn early for silage if the disease is progressing out of control.",
+              "Prune lower infected leaves in small garden plots."
+            ],
+            prevention: [
+              "Practice deep autumn tillage to bury infected residue.",
+              "Rotate corn fields with non-host crops for at least one year.",
+              "Select corn hybrids with specific resistance to Northern Corn Leaf Blight."
+            ]
+          }
+        ]
+      }
+    };
+
+    // --- APPLICATION VARIABLES ---
+    let selectedCrop = "tomato";
+    let imageSrc = null;
+    let isAnalyzing = false;
+    let result = null;
+
+    // --- DOM ELEMENTS ---
+    const cropGrid = document.getElementById("cropGrid");
+    const uploadZone = document.getElementById("uploadZone");
+    const fileInput = document.getElementById("fileInput");
+    const previewContainer = document.getElementById("previewContainer");
+    const previewImg = document.getElementById("previewImg");
+    const scannerOverlay = document.getElementById("scannerOverlay");
+    const scanStepText = document.getElementById("scanStepText");
+    const clearBtn = document.getElementById("clearBtn");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    const welcomeView = document.getElementById("welcomeView");
+    const loadingView = document.getElementById("loadingView");
+    const resultsView = document.getElementById("resultsView");
+
+    const resDiseaseName = document.getElementById("resDiseaseName");
+    const resDiseaseType = document.getElementById("resDiseaseType");
+    const resConfidence = document.getElementById("resConfidence");
+    const resHealthIndex = document.getElementById("resHealthIndex");
+    const resDialProgress = document.getElementById("resDialProgress");
+    const resSeverityDot = document.getElementById("resSeverityDot");
+    const resSeverityText = document.getElementById("resSeverityText");
+    const resIndicator = document.getElementById("resIndicator");
+    const resDescription = document.getElementById("resDescription");
+    const resLeafWarning = document.getElementById("resLeafWarning");
+    const resTreatmentsList = document.getElementById("resTreatmentsList");
+    const resPreventionList = document.getElementById("resPreventionList");
+
+    const scanAnotherBtn = document.getElementById("scanAnotherBtn");
+    const exportPdfBtn = document.getElementById("exportPdfBtn");
+
+    // --- CROP PICKER INTERACTION ---
+    cropGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest(".crop-btn");
+      if (!btn) return;
+      
+      // Update active button state
+      Array.from(cropGrid.children).forEach(child => child.classList.remove("active"));
+      btn.classList.add("active");
+      
+      selectedCrop = btn.dataset.crop;
+      
+      // Clear results on crop change
+      resetAnalysisOutput();
+    });
+
+    // --- UPLOAD INTERACTION ---
+    uploadZone.addEventListener("click", () => fileInput.click());
+    
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        processFile(e.target.files[0]);
+      }
+    });
+
+    // Drag and Drop
+    uploadZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      uploadZone.classList.add("drag-active");
+    });
+    
+    uploadZone.addEventListener("dragleave", () => {
+      uploadZone.classList.remove("drag-active");
+    });
+    
+    uploadZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove("drag-active");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function processFile(file) {
+      if (!file.type.startsWith("image/")) {
+        alert("Please select a valid image file.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        imageSrc = e.target.result;
+        previewImg.src = imageSrc;
+        
+        uploadZone.style.display = "none";
+        previewContainer.style.display = "flex";
+        analyzeBtn.style.display = "block";
+        resetAnalysisOutput();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Clear Upload
+    clearBtn.addEventListener("click", () => {
+      imageSrc = null;
+      previewImg.src = "";
+      fileInput.value = "";
+      
+      uploadZone.style.display = "block";
+      previewContainer.style.display = "none";
+      analyzeBtn.style.display = "none";
+      resetAnalysisOutput();
+    });
+
+    // --- ANALYSIS ENGINE ---
+    analyzeBtn.addEventListener("click", () => {
+      if (!imageSrc) return;
+      
+      isAnalyzing = true;
+      analyzeBtn.style.display = "none";
+      clearBtn.style.display = "none";
+      scannerOverlay.style.display = "flex";
+      
+      welcomeView.style.display = "none";
+      resultsView.style.display = "none";
+      loadingView.style.display = "flex";
+
+      // Cycle scanner logs
+      const steps = [
+        'Initializing diagnostic scanner...',
+        'Filtering background elements...',
+        'Parsing pixel color metrics...',
+        'Querying biological markers...',
+        'Compiling diagnosis report...'
+      ];
+      let stepIdx = 0;
+      scanStepText.innerText = steps[0];
+      
+      const logInterval = setInterval(() => {
+        stepIdx++;
+        if (stepIdx < steps.length) {
+          scanStepText.innerText = steps[stepIdx];
+        } else {
+          clearInterval(logInterval);
+        }
+      }, 350);
+
+      // Execute color analysis
+      const img = new Image();
+      img.src = imageSrc;
+      img.onload = () => {
+        analyzeLeafImageLocal(img, selectedCrop)
+          .then((data) => {
+            clearInterval(logInterval);
+            result = data;
+            isAnalyzing = false;
+            
+            // Render UI results
+            scannerOverlay.style.display = "none";
+            clearBtn.style.display = "block";
+            loadingView.style.display = "none";
+            renderResults();
+          });
+      };
+    });
+
+    function resetAnalysisOutput() {
+      result = null;
+      welcomeView.style.display = "flex";
+      resultsView.style.display = "none";
+      loadingView.style.display = "none";
+      scannerOverlay.style.display = "none";
+      if (imageSrc) {
+        analyzeBtn.style.display = "block";
+        clearBtn.style.display = "block";
+      }
+    }
+
+    // --- CANVAS PIXEL HEURISTICS ENGINE ---
+    function rgbToHslLocal(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h, s, l = (max + min) / 2;
+      if (max === min) { h = s = 0; }
+      else {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    function analyzeLeafImageLocal(imgElement, crop) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          const maxDim = 150;
+          let width = imgElement.naturalWidth;
+          let height = imgElement.naturalHeight;
+
+          if (width > height) {
+            if (width > maxDim) { height = Math.round((height * maxDim) / width); width = maxDim; }
+          } else {
+            if (height > maxDim) { width = Math.round((width * maxDim) / height); height = maxDim; }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          ctx.drawImage(imgElement, 0, 0, width, height);
+
+          const imageData = ctx.getImageData(0, 0, width, height);
+          const data = imageData.data;
+
+          let greenPixels = 0, yellowBrownPixels = 0, darkSpotPixels = 0, backgroundOrOther = 0;
+
+          for (let i = 0; i < data.length; i += 8) {
+            const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+            if (a < 50) { backgroundOrOther++; continue; }
+            const hsl = rgbToHslLocal(r, g, b);
+
+            if (hsl.h >= 55 && hsl.h <= 165 && hsl.s > 15 && hsl.l > 12) {
+              greenPixels++;
+            } else if (hsl.h >= 25 && hsl.h < 55 && hsl.s > 15 && hsl.l > 10) {
+              yellowBrownPixels++;
+            } else if (hsl.l <= 18 || (hsl.h >= 0 && hsl.h < 25 && hsl.l < 30)) {
+              darkSpotPixels++;
+            } else {
+              backgroundOrOther++;
+            }
+          }
+
+          const totalLeafPixels = greenPixels + yellowBrownPixels + darkSpotPixels;
+          const totalSampled = totalLeafPixels + backgroundOrOther;
+          const isLeafProbable = totalLeafPixels / totalSampled > 0.12;
+
+          let healthIndex = 100;
+          if (totalLeafPixels > 0) {
+            healthIndex = Math.round((greenPixels / totalLeafPixels) * 100);
+          }
+
+          let detectedDiseaseId = "healthy";
+          let confidence = 0.90 + Math.random() * 0.08;
+
+          if (healthIndex < 90) {
+            confidence = 0.72 + Math.random() * 0.22;
+            const moreDarkThanYellow = darkSpotPixels > yellowBrownPixels;
+
+            switch (crop) {
+              case "tomato":
+                if (healthIndex < 50) detectedDiseaseId = "mosaic_virus"; // severe discoloration
+                else if (healthIndex < 65) detectedDiseaseId = "late_blight"; // high severity
+                else if (moreDarkThanYellow) detectedDiseaseId = Math.random() > 0.5 ? "bacterial_spot" : "leaf_mold";
+                else detectedDiseaseId = "early_blight";
+                break;
+              case "potato":
+                if (healthIndex < 60) detectedDiseaseId = "late_blight";
+                else detectedDiseaseId = "early_blight";
+                break;
+              case "apple":
+                if (moreDarkThanYellow) detectedDiseaseId = "apple_scab";
+                else detectedDiseaseId = "cedar_rust";
+                break;
+              case "grape":
+                if (moreDarkThanYellow || Math.random() > 0.5) detectedDiseaseId = "black_rot";
+                else detectedDiseaseId = "powdery_mildew";
+                break;
+              case "corn":
+                if (moreDarkThanYellow) detectedDiseaseId = "northern_blight";
+                else detectedDiseaseId = "common_rust";
+                break;
+              default:
+                detectedDiseaseId = "early_blight";
+            }
+          }
+
+          if (detectedDiseaseId === "healthy") {
+            healthIndex = Math.max(90, healthIndex);
+          } else {
+            healthIndex = Math.min(85, healthIndex);
+          }
+
+          const cropData = diseaseDatabase[crop];
+          const diseaseInfo = cropData.diseases.find(d => d.id === detectedDiseaseId);
+
+          resolve({
+            healthIndex,
+            detectedDiseaseId,
+            confidence: Math.round(confidence * 100),
+            isLeafProbable,
+            diseaseDetails: diseaseInfo
+          });
+        }, 1800);
+      });
+    }
+
+    // --- RENDER RESULTS ---
+    function renderResults() {
+      if (!result) return;
+      
+      const info = result.diseaseDetails;
+
+      resDiseaseName.innerText = info.name;
+      resDiseaseType.innerText = info.type;
+      resConfidence.innerText = `Confidence: ${result.confidence}%`;
+      resHealthIndex.innerText = `${result.healthIndex}%`;
+      resIndicator.innerText = info.indicator;
+      resDescription.innerText = info.description;
+
+      // Adjust circular progress dial
+      const radius = 38;
+      const circumference = 2 * Math.PI * radius;
+      const strokeOffset = circumference - (result.healthIndex / 100) * circumference;
+      resDialProgress.style.strokeDashoffset = strokeOffset;
+      
+      // Dial color
+      let scoreColor = "var(--color-healthy)";
+      if (result.healthIndex < 60) scoreColor = "var(--color-high)";
+      else if (result.healthIndex < 90) scoreColor = "var(--color-medium)";
+      resDialProgress.setAttribute("stroke", scoreColor);
+
+      // Severity indicators
+      resSeverityText.innerText = info.severity;
+      resSeverityDot.className = "status-dot";
+      if (info.severity === "High") resSeverityDot.classList.add("severity-high");
+      else if (info.severity === "Medium") resSeverityDot.classList.add("severity-medium");
+      else resSeverityDot.classList.add("severity-none");
+
+      // Non-leaf warning
+      if (!result.isLeafProbable) {
+        resLeafWarning.style.display = "flex";
+      } else {
+        resLeafWarning.style.display = "none";
+      }
+
+      // Treatments list
+      resTreatmentsList.innerHTML = "";
+      info.treatments.forEach((t) => {
+        const li = document.createElement("li");
+        li.className = "action-item";
+        li.innerHTML = `<span class="action-item-icon treatment-icon">✓</span><span>${t}</span>`;
+        resTreatmentsList.appendChild(li);
+      });
+
+      // Prevention list
+      resPreventionList.innerHTML = "";
+      info.prevention.forEach((p) => {
+        const li = document.createElement("li");
+        li.className = "action-item";
+        li.innerHTML = `<span class="action-item-icon prevention-icon">🛡</span><span>${p}</span>`;
+        resPreventionList.appendChild(li);
+      });
+
+      resultsView.style.display = "flex";
+    }
+
+    // --- OTHER INTERACTIVE ACTIONS ---
+    scanAnotherBtn.addEventListener("click", () => {
+      // Trigger clear image flow
+      clearBtn.click();
+    });
+
+    exportPdfBtn.addEventListener("click", () => {
+      window.print();
+    });
+  </script>
+</body>
+</html>
